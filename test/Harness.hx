@@ -1542,7 +1542,9 @@ class Upstream {
 				continue;
 			}
 			var extra = u.failing.filter(f -> !Lambda.exists(expected.failing, e -> e.name == f.name));
-			if (extra.length == 0 && r.code == nekoRun.code) {
+			// A test neko itself fails makes its run exit 1, so a host that passes them all and
+			//  exits 0 does better than neko, not worse. The threads tests fail on it at times
+			if (extra.length == 0 && (r.code == nekoRun.code || (r.code == 0 && u.failing.length == 0))) {
 				c.ok(runner, '${u.assertions} assertions, ${Harness.seconds(r.seconds)}');
 				continue;
 			}
