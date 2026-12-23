@@ -299,7 +299,7 @@ class Rt {
 		return compare(a, b) == 0;
 	}
 
-	public static function makeEnv(f:Dynamic, env:Array<Dynamic>):NFunction {
+	public static function makeEnv(f:Dynamic, env:Array<{}>):NFunction {
 		if (!isFunction(f) || asFunction(f).kind != Bytecode)
 			error("Invalid environment");
 		var fn = asFunction(f);
@@ -838,7 +838,7 @@ class Rt {
 		return fn.global == global && fn.kind == Bytecode && untyped __cpp__("{0}.mPtr == {1}.mPtr", fn.module, module);
 	}
 
-	public static inline function envOf(f:Dynamic):Array<Dynamic>
+	public static inline function envOf(f:Dynamic):Array<{}>
 		return asFunction(f).env;
 
 	// A tail call becomes a TailCall for the caller to make once the function has
@@ -1057,14 +1057,19 @@ class Rt {
 	}
 
 	public static function closure(f:NFunction, th:Dynamic, args:Array<Dynamic>):NFunction {
-		var env:Array<Dynamic> = [f, th];
-		return new NFunction(closureCall, NFunction.VAR_ARGS, Bound, env.concat(args));
+		return new NFunction(closureCall, NFunction.VAR_ARGS, Bound, boundEnv(f, th, args));
 	}
 
 	// f with this and the first arguments bound, taking nargs more
 	public static function bind(f:Dynamic, th:Dynamic, args:Array<Dynamic>, nargs:Int):NFunction {
-		var env:Array<Dynamic> = [f, th];
-		return new NFunction(boundCall, nargs, Bound, env.concat(args));
+		return new NFunction(boundCall, nargs, Bound, boundEnv(f, th, args));
+	}
+
+	static function boundEnv(f:Dynamic, th:Dynamic, args:Array<Dynamic>):Array<{}> {
+		var env:Array<{}> = [f, th];
+		for (a in args)
+			env.push(a);
+		return env;
 	}
 
 	// Physical equality of neko values: ints by value, everything else by identity
