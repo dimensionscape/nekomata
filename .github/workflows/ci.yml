@@ -46,7 +46,9 @@ jobs:
             Windows) name=neko-2.4.1-win64; ext=zip ;;
           esac
           curl -fsSL -o "$RUNNER_TEMP/neko.$ext" "https://github.com/HaxeFoundation/neko/releases/download/v2-4-1/$name.$ext"
-          if [ "$ext" = zip ]; then unzip -q "$RUNNER_TEMP/neko.$ext" -d "$RUNNER_TEMP"; else tar xzf "$RUNNER_TEMP/neko.$ext" -C "$RUNNER_TEMP"; fi
+          # Windows' own tar reads zip files; Git Bash's does not, and has no unzip
+          if [ "$ext" = zip ]; then tar="$SYSTEMROOT/System32/tar.exe"; else tar=tar; fi
+          (cd "$RUNNER_TEMP" && "$tar" -xf "neko.$ext")
           dir="$RUNNER_TEMP/$name"
           if [ "$RUNNER_OS" = Windows ]; then dir=$(cygpath -w "$dir"); fi
           echo "$dir" >> "$GITHUB_PATH"
