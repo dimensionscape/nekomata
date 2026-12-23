@@ -69,8 +69,13 @@ Milestones 1 to 3 are done, with most of 4, 5 and 6:
 - neko's own `nekoc`, run on the host, compiles to the same bytes as on neko.
 - Haxe 4.3.7's unit tests all pass on the host, interpreted and with the JIT, and its sys
   and threads suites give the same results as on neko.
-- Every primitive of neko's std, regexp, zlib, ssl and sqlite libraries is there, on
-  libhxcpp's ports where they match neko and on the C libraries where they do not.
+- 255 of the 296 primitives neko 2.4.1's std, regexp, zlib, ssl and sqlite libraries
+  export are there, on libhxcpp's ports where they match neko and on the C libraries
+  where they do not; regexp runs on PCRE2 itself, a byte a character unless asked for
+  UTF-8, as neko's does. The rest (`unicode_*`, most `int32_*`, socket polling and
+  epoll, `parse_xml`, `make_sha1` and a few of neko's internals) load and fail when
+  called, which the Haxe std never does; a name neko does not have fails to load, as
+  on neko.
 - The host stands in for neko (`tools/install-neko.sh`): with it first on PATH, haxelib's
   `version`, `list`, `path`, `run` and `install` print what they print on neko, and
   haxelib's `info` reads lib.haxe.org over HTTPS. `nekomata boot` writes executables in
@@ -324,8 +329,30 @@ sqlite; the VM functions with a library that needs them (mod_neko, ui).
   where one is needed, since hxcpp boxes an integral Float as an Int; typed module
   globals; and fewer runtime calls for field reads and method calls.
 
+## Notes from translated Haxe code
+
+- Profiled with a sampler over a host built with symbols, leaf samples only: walking
+  the stack through jitted frames gives callers that are not there.
+- A function with a trap kept every slot in a local throughout, so a `try` anywhere
+  made each method call dynamic. Only the slots a handler can read are kept now.
+- The runtime tells its own classes and hxcpp's boxed Int apart by vtable, and reads an
+  int out of its box, where it made two virtual calls per operand. Arrays the
+  translation builds are `Array<Dynamic>` rather than cppia's `VirtualArray`, as are an
+  object's field values, and objects with many fields remember where a field was found.
+- `$call(constructor, obj, $array(args))`, which Haxe writes for every `new`, calls the
+  constructor with the items and builds no array.
+- Measured on Windows, CPU time, translated against neko and direct cppia: fields 55
+  (neko 45, cppia 23), methods 83 (62, 38), alloc 47 (46, 17), arrays 66 (64, 18),
+  strings 61 (62, 2), string maps 106 (77, 7), closures 33 (48, 49), exceptions 81 (20,
+  32), `Std.string` 199 (110, 9), from 99, 133, 111, 106, 95, 171, 46, 75 and 319.
+- Left: a throw is a C++ exception, where a `$throw` a trap of the same function
+  catches could be a jump; a neko string is three objects, its `NString`, `Bytes` and
+  buffer; and field reads and arithmetic are each a call out of cppia, which only the
+  JIT inlining checks would remove.
+
 ## Open questions
 
 - Performance of the switch-dispatch form against neko's interpreter; structured
-  control flow recovery is the next step if dispatch dominates. First timings on neko's
-  benchmarks range from 2.5 times faster to 13 times slower than neko.
+  control flow recovery is the next step if dispatch dominates. Loops on locals now run
+  faster than on neko, and translated Haxe code from a little faster than neko to 4
+  times slower.

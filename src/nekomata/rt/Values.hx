@@ -199,14 +199,17 @@ class NFunction {
 	public var fn:Dynamic;
 	public var nargs:Int;
 	public var kind:FunctionKind;
-	public var env:Array<Dynamic>;
+	// The values a closure captured. Generated code takes it as an array of objects and
+	//  reads it in place, which only a plain array of Dynamic allows: an Array<{}>, as
+	//  hxcpp makes an Array<Dynamic> a VirtualArray, an object of another layout
+	public var env:Array<{}>;
 	public var module:Null<NModule>;
 	public var name:String;
 	// The module global a bytecode function was defined as, which tells a tail call
 	//  whether it calls the function it is in
 	public var global:Int;
 
-	public function new(fn:Dynamic, nargs:Int, kind:FunctionKind, ?env:Array<Dynamic>, ?module:NModule, name = "", global = -1) {
+	public function new(fn:Dynamic, nargs:Int, kind:FunctionKind, ?env:Array<{}>, ?module:NModule, name = "", global = -1) {
 		this.fn = fn;
 		this.nargs = nargs;
 		this.kind = kind;
