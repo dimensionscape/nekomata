@@ -770,18 +770,20 @@ typedef Proc = {
 class Exec {
 	// Names this process's runs apart from those of the harness's other processes
 	public static var tag = "main";
+	// How long to sleep between looks for a run's exit code, and never less: Haxe's
+	//  interpreter takes the CPU time the process used while it yielded off the delay,
+	//  and on Windows a delay below zero sleeps for about 49 days. CPU time moves there
+	//  in steps of about 16 ms, so polling from 5 ms stopped workers for good at random
+	static inline var POLL = 0.05;
 	static var counter = 0;
 
 	public static function run(cmd:String, args:Array<String>, cwd:String, ?env:Env, timeout = 120.0):Run {
 		var h = start(cmd, args, cwd, env, timeout);
-		var pause = 0.005;
 		while (true) {
 			var r = poll(h);
 			if (r != null)
 				return r;
-			Sys.sleep(pause);
-			if (pause < 0.05)
-				pause *= 1.5;
+			Sys.sleep(POLL);
 		}
 	}
 
